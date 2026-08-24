@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ley de Weber - Numerosidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --azul: #8CC5E3;
+    --verde: #0D7E87;
+    --coral: #F55F74;
+    --violeta: #4A2477;
+    --bg: #FAFAF7;
+    --texto: #1a1a1a;
+    --gris: #666;
+    --gris-claro: #E5E5E0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--texto);
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+  body {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 16px;
+    padding-bottom: 32px;
+  }
+  h1, h2 {
+    font-family: 'Playfair Display', serif;
+    color: var(--violeta);
+    line-height: 1.2;
+  }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  h2 { font-size: 22px; margin-bottom: 12px; }
+  p { line-height: 1.5; margin-bottom: 12px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fade .3s; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Login */
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gris);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  input[type="text"] {
+    width: 100%;
+    font-family: inherit;
+    font-size: 17px;
+    padding: 12px 14px;
+    border: 2px solid var(--gris-claro);
+    border-radius: 10px;
+    background: white;
+    margin-bottom: 16px;
+    transition: border-color .2s;
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--verde);
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .1s, background .2s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--verde); color: white; }
+  .btn-primary:hover { background: #0a656d; }
+  .btn-primary:disabled { background: var(--gris-claro); color: var(--gris); cursor: not-allowed; }
+  .btn-secondary { background: white; color: var(--verde); border: 2px solid var(--verde); }
+
+  /* Instrucciones */
+  .instr {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin: 16px 0;
+  }
+  .instr ul { margin: 12px 0 12px 20px; }
+  .instr li { margin-bottom: 8px; line-height: 1.5; }
+  .highlight { color: var(--coral); font-weight: 600; }
+
+  /* Experimento */
+  .exp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0 16px;
+    font-size: 13px;
+    color: var(--gris);
+  }
+  .exp-header .progress-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--gris-claro);
+    border-radius: 2px;
+    margin: 0 12px;
+    overflow: hidden;
+  }
+  .exp-header .progress-fill {
+    height: 100%;
+    background: var(--verde);
+    transition: width .3s;
+  }
+
+  .stim-area {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    margin: 28px 0 20px;
+    width: 100%;
+  }
+  .stim-area > * {
+    width: calc(50% - 4px);
+    aspect-ratio: 1;
+  }
+  .stim-box {
+    background: white;
+    border-radius: 12px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stim-label {
+    position: absolute;
+    top: -18px;
+    left: 6px;
+    background: var(--violeta);
+    color: white;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    z-index: 2;
+  }
+  canvas { border-radius: 12px; display: block; }
+  .fixation {
+    text-align: center;
+    font-size: 36px;
+    color: var(--gris);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .response-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .btn-response {
+    background: white;
+    border: 2px solid var(--verde);
+    color: var(--verde);
+    padding: 16px;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .btn-response:active { transform: scale(.97); background: var(--verde); color: white; }
+  .btn-response:disabled { opacity: .3; cursor: not-allowed; }
+
+  .practice-feedback {
+    text-align: center;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  .practice-feedback.correct { background: #d4f4dc; color: #1a6b2e; }
+  .practice-feedback.incorrect { background: #fde0e0; color: #a02020; }
+
+  /* Waiting */
+  .waiting {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .waiting-count {
+    font-family: 'Playfair Display', serif;
+    font-size: 48px;
+    color: var(--verde);
+    margin: 20px 0;
+  }
+
+  /* Resultados */
+  .result-card {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin: 16px 0;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gris-claro);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: var(--gris); font-size: 14px; }
+  .stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--violeta);
+    font-weight: 700;
+  }
+  .weber-plot { width: 100%; height: auto; }
+  .legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--gris);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+  .live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--gris);
+  }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--coral);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .3; }
+  }
+
+  .error {
+    background: #fde0e0;
+    color: #a02020;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="screen-login" class="screen active">
+  <h1>Ley de Weber</h1>
+  <p style="color: var(--gris);">Experimento de percepción de numerosidad</p>
+  <div class="card">
+    <label for="in-nombre">Nombre</label>
+    <input type="text" id="in-nombre" autocomplete="given-name" placeholder="Belén">
+    <label for="in-inicial">Inicial del apellido</label>
+    <input type="text" id="in-inicial" maxlength="1" autocomplete="off" placeholder="G" style="text-transform: uppercase;">
+    <button class="btn btn-primary" id="btn-login" disabled>Empezar</button>
+    <div id="login-error"></div>
+  </div>
+</section>
+
+<!-- INSTRUCCIONES -->
+<section id="screen-instr" class="screen">
+  <h2>Instrucciones</h2>
+  <div class="instr">
+    <p>Van a ver <strong>dos conjuntos de puntos</strong>, uno arriba y otro abajo. Aparecen por un instante.</p>
+    <p>Tu tarea: decidir <span class="highlight">cuál conjunto tenía más puntos</span>.</p>
+    <ul>
+      <li>Los puntos aparecen muy rápido — no vas a poder contarlos.</li>
+      <li>Confiá en tu primera impresión.</li>
+      <li>Después de que desaparecen, aparecen los botones para responder.</li>
+      <li>Vamos a hacer <strong>3 trials de práctica</strong> con devolución, y después <strong>30 trials</strong> reales.</li>
+    </ul>
+  </div>
+  <button class="btn btn-primary" id="btn-instr">Entendido, empezar práctica</button>
+</section>
+
+<!-- EXPERIMENTO -->
+<section id="screen-exp" class="screen">
+  <div class="exp-header">
+    <span id="exp-phase">Práctica</span>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0"></div></div>
+    <span id="exp-counter">0/3</span>
+  </div>
+  <div class="stim-area" id="stim-area">
+    <div class="stim-box">
+      <span class="stim-label">A</span>
+      <canvas id="canvas-a"></canvas>
+    </div>
+    <div class="stim-box">
+      <span class="stim-label">B</span>
+      <canvas id="canvas-b"></canvas>
+    </div>
+  </div>
+  <div class="response-area">
+    <button class="btn-response" id="btn-a" disabled>A tenía más</button>
+    <button class="btn-response" id="btn-b" disabled>B tenía más</button>
+  </div>
+  <div id="feedback"></div>
+</section>
+
+<!-- ESPERANDO -->
+<section id="screen-waiting" class="screen">
+  <div class="waiting">
+    <h2>¡Terminaste!</h2>
+    <p>Esperando resultados de la clase...</p>
+    <div class="waiting-count" id="waiting-count">0</div>
+    <p style="color: var(--gris);">personas terminaron</p>
+    <button class="btn btn-primary" id="btn-verya" style="margin-top: 24px;">Ver el gráfico ahora</button>
+  </div>
+</section>
+
+<!-- RESULTADOS -->
+<section id="screen-results" class="screen">
+  <h2>La ley de Weber</h2>
+  <p style="color: var(--gris);">JND (diferencia mínima detectable) según cantidad de referencia.</p>
+
+  <div class="result-card">
+    <svg id="weber-plot" class="weber-plot" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--gris-claro); border: 2px solid var(--gris);"></span> Grupo</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--coral);"></span> Vos</div>
+      <div class="legend-item"><span style="width:20px; height:2px; background:var(--verde);"></span> Ajuste grupal</div>
+    </div>
+    <div class="live-indicator" style="margin-top: 12px;">
+      <span class="live-dot"></span> Actualizándose en vivo · <span id="n-personas">0</span> personas
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div class="stat-row">
+      <span class="stat-label">Constante de Weber grupal (k)</span>
+      <span class="stat-value" id="stat-k">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Tu proporción correcta</span>
+      <span class="stat-value" id="stat-correct">—</span>
+    </div>
+  </div>
+
+  <div class="instr">
+    <p style="font-size: 14px; color: var(--gris);">
+      La ley de Weber dice que el JND crece <em>proporcionalmente</em> a la magnitud de referencia.
+      Si vale, los puntos caen sobre una recta que pasa cerca del origen, y la pendiente es <strong>k</strong>.
+    </p>
+  </div>
+</section>
+
+<script>
+'use strict';
+
+// ============ CONFIG ============
+const SUPABASE_URL = 'https://hmlluhywfgcuvcakkbcl.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhtbGx1aHl3ZmdjdXZjYWtrYmNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1Nzc4NjgsImV4cCI6MjEwMzE1Mzg2OH0.oRmiXRoaB69JZk3qIbbLkuH9tV0zGOjhvF7HxmAjfG8';
+
+const REFERENCIAS = [10, 20, 40];
+const RATIOS = [1.2, 1.4, 1.6, 1.8, 2.0];
+const REPS = 2;
+const FIXATION_MS = 500;
+const STIMULUS_MS = 600;
+const ITI_MS = 300;
+const N_PRACTICE = 3;
+
+// Colores de puntos (negro para máximo contraste)
+const DOT_COLOR = '#1a1a1a';
+const BG_COLOR = '#ffffff';
+
+// ============ ESTADO ============
+const state = {
+  student: null,
+  sessionId: getSessionId(),
+  trials: [],
+  currentTrial: 0,
+  isPractice: true,
+  practiceTrials: [],
+  stimulusStartTime: 0,
+  supabase: null,
+  channel: null,
+  allTrials: []  // trials de toda la clase, incluidos los propios
+};
+
+function getSessionId() {
+  const params = new URLSearchParams(location.search);
+  const s = params.get('s');
+  if (s) return s;
+  const today = new Date().toISOString().slice(0, 10);
+  return 'nype-' + today;
+}
+
+function studentId(name, initial) {
+  const clean = (name + initial).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  return state.sessionId + '-' + clean;
+}
+
+// ============ SUPABASE ============
+function initSupabase() {
+  try {
+    state.supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    return true;
+  } catch (e) {
+    console.error('Supabase init failed', e);
+    return false;
+  }
+}
+
+async function saveTrial(t) {
+  if (!state.supabase) return { error: 'no supabase' };
+  const row = {
+    session_id: state.sessionId,
+    student_id: state.student.id,
+    student_name: state.student.display,
+    trial_idx: t.idx,
+    is_practice: t.isPractice,
+    referencia: t.referencia,
+    comparacion: t.comparacion,
+    ratio: t.ratio,
+    lado_mayor: t.ladoMayor,
+    control: t.control,
+    respuesta: t.respuesta,
+    correcta: t.correcta,
+    rt_ms: t.rtMs
+  };
+  const { error } = await state.supabase.from('weber_trials').insert(row);
+  if (error) console.error('save error', error);
+  return { error };
+}
+
+async function fetchAllTrials() {
+  if (!state.supabase) return [];
+  const { data, error } = await state.supabase
+    .from('weber_trials')
+    .select('*')
+    .eq('session_id', state.sessionId)
+    .eq('is_practice', false);
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+function subscribeToTrials(onNew) {
+  if (!state.supabase) return;
+  state.channel = state.supabase
+    .channel('weber-' + state.sessionId)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'weber_trials',
+      filter: 'session_id=eq.' + state.sessionId
+    }, (payload) => {
+      if (payload.new && !payload.new.is_practice) onNew(payload.new);
+    })
+    .subscribe();
+}
+
+// ============ ESTÍMULOS ============
+function generateDots(n, radius, w, h, maxTries) {
+  maxTries = maxTries || 300;
+  const dots = [];
+  const margin = radius + 2;
+  const minSep = radius * 2.3;
+  const minSepSq = minSep * minSep;
+  for (let i = 0; i < n; i++) {
+    let placed = false;
+    for (let t = 0; t < maxTries && !placed; t++) {
+      const x = margin + Math.random() * (w - 2 * margin);
+      const y = margin + Math.random() * (h - 2 * margin);
+      let ok = true;
+      for (let j = 0; j < dots.length; j++) {
+        const dx = dots[j].x - x, dy = dots[j].y - y;
+        if (dx * dx + dy * dy < minSepSq) { ok = false; break; }
+      }
+      if (ok) { dots.push({ x: x, y: y }); placed = true; }
+    }
+    if (!placed) {
+      // fallback: colocar aunque haya un poquito de overlap
+      dots.push({ x: margin + Math.random() * (w - 2 * margin), y: margin + Math.random() * (h - 2 * margin) });
+    }
+  }
+  return dots;
+}
+
+function drawDots(canvas, n, refRadius, control, refN) {
+  const dpr = window.devicePixelRatio || 1;
+  // body max-width 500px, padding 16 cada lado = 468 útil, menos gap 8 = 460, /2 = 230
+  const bodyW = Math.min(window.innerWidth, 500);
+  const availW = bodyW - 32;
+  const size = Math.floor((availW - 8) / 2);
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = BG_COLOR;
+  ctx.fillRect(0, 0, size, size);
+
+  // Determinar radio según control
+  let radius;
+  if (control === 'tamano') {
+    radius = refRadius;
+  } else { // 'area': área total = refN * pi * refRadius^2
+    radius = refRadius * Math.sqrt(refN / n);
+  }
+  radius = Math.max(3, radius);
+
+  const dots = generateDots(n, radius, size, size);
+  ctx.fillStyle = DOT_COLOR;
+  for (let i = 0; i < dots.length; i++) {
+    ctx.beginPath();
+    ctx.arc(dots[i].x, dots[i].y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function baseRadius(n) {
+  // Ajustado para canvas ~200-230px (paneles horizontales en móvil)
+  if (n <= 10) return 9;
+  if (n <= 20) return 7;
+  if (n <= 40) return 5.5;
+  return 4.5;
+}
+
+function clearCanvas(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = BG_COLOR;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+// ============ TRIALS ============
+function buildTrialList() {
+  const trials = [];
+  const controls = ['area', 'tamano'];
+  for (const ref of REFERENCIAS) {
+    for (const ratio of RATIOS) {
+      for (let r = 0; r < REPS; r++) {
+        trials.push({
+          referencia: ref,
+          comparacion: Math.round(ref * ratio),
+          ratio: ratio,
+          control: controls[(trials.length) % 2],
+          ladoMayor: null // se asigna al presentar
+        });
+      }
+    }
+  }
+  // shuffle
+  for (let i = trials.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [trials[i], trials[j]] = [trials[j], trials[i]];
+  }
+  return trials;
+}
+
+function buildPractice() {
+  // 3 trials fáciles con ratios altos, uno de cada referencia
+  return [
+    { referencia: 10, comparacion: 20, ratio: 2.0, control: 'tamano', ladoMayor: null },
+    { referencia: 20, comparacion: 40, ratio: 2.0, control: 'area', ladoMayor: null },
+    { referencia: 40, comparacion: 80, ratio: 2.0, control: 'tamano', ladoMayor: null }
+  ];
+}
+
+async function presentTrial(t) {
+  const canvasA = document.getElementById('canvas-a');
+  const canvasB = document.getElementById('canvas-b');
+  const btnA = document.getElementById('btn-a');
+  const btnB = document.getElementById('btn-b');
+  const stimArea = document.getElementById('stim-area');
+
+  // Randomizar lado del mayor
+  t.ladoMayor = Math.random() < 0.5 ? 'izq' : 'der'; // izq = A (arriba), der = B (abajo)
+  const nA = t.ladoMayor === 'izq' ? t.comparacion : t.referencia;
+  const nB = t.ladoMayor === 'izq' ? t.referencia : t.comparacion;
+
+  // Radio de referencia según la magnitud referencia
+  const refRadius = baseRadius(t.referencia);
+  const refN = t.referencia;
+
+  btnA.disabled = true;
+  btnB.disabled = true;
+
+  // Fijación
+  stimArea.innerHTML = '<div class="fixation">+</div><div class="fixation">+</div>';
+  await sleep(FIXATION_MS);
+
+  // Restaurar canvases
+  stimArea.innerHTML = `
+    <div class="stim-box"><span class="stim-label">A</span><canvas id="canvas-a"></canvas></div>
+    <div class="stim-box"><span class="stim-label">B</span><canvas id="canvas-b"></canvas></div>
+  `;
+  const cA = document.getElementById('canvas-a');
+  const cB = document.getElementById('canvas-b');
+  drawDots(cA, nA, refRadius, t.control, refN);
+  drawDots(cB, nB, refRadius, t.control, refN);
+
+  await sleep(STIMULUS_MS);
+
+  // Ocultar estímulos (fondo blanco vacío)
+  clearCanvas(cA);
+  clearCanvas(cB);
+
+  state.stimulusStartTime = performance.now();
+  btnA.disabled = false;
+  btnB.disabled = false;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function onResponse(resp) {
+  const btnA = document.getElementById('btn-a');
+  const btnB = document.getElementById('btn-b');
+  btnA.disabled = true;
+  btnB.disabled = true;
+  const rt = Math.round(performance.now() - state.stimulusStartTime);
+
+  const trials = state.isPractice ? state.practiceTrials : state.trials;
+  const t = trials[state.currentTrial];
+  t.respuesta = resp;
+  t.rtMs = rt;
+  const respondioMayor = resp === t.ladoMayor;
+  t.correcta = respondioMayor;
+  t.idx = state.currentTrial;
+  t.isPractice = state.isPractice;
+
+  if (state.isPractice) {
+    showFeedback(t.correcta);
+    await sleep(1200);
+    document.getElementById('feedback').innerHTML = '';
+  } else {
+    saveTrial(t); // fire and forget
+    await sleep(ITI_MS);
+  }
+
+  state.currentTrial++;
+  advance();
+}
+
+function showFeedback(correct) {
+  const fb = document.getElementById('feedback');
+  fb.className = '';
+  if (correct) {
+    fb.innerHTML = '<div class="practice-feedback correct">✓ ¡Correcto!</div>';
+  } else {
+    fb.innerHTML = '<div class="practice-feedback incorrect">✗ El otro tenía más</div>';
+  }
+}
+
+function updateProgress() {
+  const total = state.isPractice ? N_PRACTICE : state.trials.length;
+  const pct = (state.currentTrial / total) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('exp-counter').textContent = state.currentTrial + '/' + total;
+  document.getElementById('exp-phase').textContent = state.isPractice ? 'Práctica' : 'Experimento';
+}
+
+async function advance() {
+  const trials = state.isPractice ? state.practiceTrials : state.trials;
+  if (state.currentTrial >= trials.length) {
+    if (state.isPractice) {
+      state.isPractice = false;
+      state.currentTrial = 0;
+      state.trials = buildTrialList();
+      alert('Terminó la práctica. Ahora empieza el experimento real (30 trials).');
+      updateProgress();
+      await presentTrial(state.trials[0]);
+    } else {
+      goToWaiting();
+    }
+    return;
+  }
+  updateProgress();
+  await presentTrial(trials[state.currentTrial]);
+}
+
+// ============ WAITING / RESULTS ============
+function goToWaiting() {
+  showScreen('screen-waiting');
+  refreshWaitingCount();
+}
+
+async function refreshWaitingCount() {
+  const all = await fetchAllTrials();
+  state.allTrials = all;
+  const students = new Set(all.map(t => t.student_id));
+  // ¿cuántos han completado los 30?
+  const counts = {};
+  all.forEach(t => { counts[t.student_id] = (counts[t.student_id] || 0) + 1; });
+  const completed = Object.values(counts).filter(c => c >= 30).length;
+  document.getElementById('waiting-count').textContent = completed;
+}
+
+async function goToResults() {
+  showScreen('screen-results');
+  const all = await fetchAllTrials();
+  state.allTrials = all;
+  renderResults();
+  // Suscripción realtime
+  subscribeToTrials((newTrial) => {
+    state.allTrials.push(newTrial);
+    renderResults();
+  });
+}
+
+// ============ ANÁLISIS ============
+function computeJNDsByStudent(trials) {
+  // Agrupa por student_id y referencia; calcula JND por interpolación
+  const bySt = {};
+  trials.forEach(t => {
+    if (!bySt[t.student_id]) bySt[t.student_id] = { name: t.student_name, byRef: {} };
+    if (!bySt[t.student_id].byRef[t.referencia]) bySt[t.student_id].byRef[t.referencia] = [];
+    bySt[t.student_id].byRef[t.referencia].push(t);
+  });
+
+  const results = [];
+  for (const sid in bySt) {
+    const stu = bySt[sid];
+    const jnds = {};
+    for (const ref of REFERENCIAS) {
+      const ts = stu.byRef[ref];
+      if (!ts || ts.length === 0) continue;
+      // Proporción correcta por ratio
+      const byRatio = {};
+      RATIOS.forEach(r => byRatio[r] = { n: 0, c: 0 });
+      ts.forEach(t => {
+        const r = Math.round(t.ratio * 10) / 10;
+        if (byRatio[r]) { byRatio[r].n++; byRatio[r].c += t.correcta ? 1 : 0; }
+      });
+      const points = RATIOS.map(r => ({
+        ratio: r,
+        p: byRatio[r].n > 0 ? byRatio[r].c / byRatio[r].n : null
+      })).filter(pt => pt.p !== null);
+      // JND = ratio en 0.75; interpolación lineal
+      const jndRatio = interpolate75(points);
+      if (jndRatio !== null) {
+        jnds[ref] = (jndRatio - 1) * ref; // JND en unidades absolutas de puntos
+      }
+    }
+    results.push({ id: sid, name: stu.name, jnds: jnds });
+  }
+  return results;
+}
+
+function interpolate75(points) {
+  // busca el par de puntos donde p cruza 0.75
+  if (points.length === 0) return null;
+  // ordenar por ratio
+  const pts = points.slice().sort((a, b) => a.ratio - b.ratio);
+  // si todos por debajo o por encima de 0.75, devolver extremo
+  const allBelow = pts.every(p => p.p < 0.75);
+  const allAbove = pts.every(p => p.p >= 0.75);
+  if (allBelow) return pts[pts.length - 1].ratio; // no llegó, saturamos
+  if (allAbove) return pts[0].ratio;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if ((a.p - 0.75) * (b.p - 0.75) <= 0) {
+      // cruce entre a y b
+      if (b.p === a.p) return (a.ratio + b.ratio) / 2;
+      const t = (0.75 - a.p) / (b.p - a.p);
+      return a.ratio + t * (b.ratio - a.ratio);
+    }
+  }
+  return pts[pts.length - 1].ratio;
+}
+
+function fitLine(pointsXY) {
+  // regresión lineal simple
+  const n = pointsXY.length;
+  if (n < 2) return { slope: 0, intercept: 0 };
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  pointsXY.forEach(p => { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; });
+  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  const intercept = (sy - slope * sx) / n;
+  return { slope: slope, intercept: intercept };
+}
+
+// ============ RENDER GRÁFICO ============
+function renderResults() {
+  const results = computeJNDsByStudent(state.allTrials);
+  const svg = document.getElementById('weber-plot');
+  svg.innerHTML = '';
+
+  const myId = state.student ? state.student.id : null;
+
+  // Todos los puntos (ref, jnd) para la nube
+  const allPoints = [];
+  const myPoints = [];
+  results.forEach(r => {
+    for (const ref in r.jnds) {
+      const pt = { ref: +ref, jnd: r.jnds[ref], isMine: r.id === myId };
+      allPoints.push(pt);
+      if (pt.isMine) myPoints.push(pt);
+    }
+  });
+
+  document.getElementById('n-personas').textContent = results.length;
+
+  if (allPoints.length === 0) {
+    svg.innerHTML = '<text x="200" y="150" text-anchor="middle" fill="#666" font-family="Inter">Esperando datos...</text>';
+    return;
+  }
+
+  // Escalas
+  const W = 400, H = 300;
+  const M = { l: 45, r: 15, t: 15, b: 40 };
+  const plotW = W - M.l - M.r;
+  const plotH = H - M.t - M.b;
+  const maxRef = 50;
+  const maxJnd = Math.max(30, Math.ceil(Math.max.apply(null, allPoints.map(p => p.jnd).concat([15])) / 5) * 5);
+
+  const xScale = (v) => M.l + (v / maxRef) * plotW;
+  const yScale = (v) => M.t + plotH - (v / maxJnd) * plotH;
+
+  // Grid + ejes
+  const gridColor = '#E5E5E0';
+  const axisColor = '#666';
+  // Horizontal grid
+  for (let y = 0; y <= maxJnd; y += 5) {
+    const yy = yScale(y);
+    svg.innerHTML += `<line x1="${M.l}" y1="${yy}" x2="${W - M.r}" y2="${yy}" stroke="${gridColor}" stroke-width="1"/>`;
+    svg.innerHTML += `<text x="${M.l - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="${axisColor}" font-family="Inter">${y}</text>`;
+  }
+  // Vertical grid
+  [0, 10, 20, 30, 40, 50].forEach(x => {
+    const xx = xScale(x);
+    svg.innerHTML += `<line x1="${xx}" y1="${M.t}" x2="${xx}" y2="${H - M.b}" stroke="${gridColor}" stroke-width="1"/>`;
+    svg.innerHTML += `<text x="${xx}" y="${H - M.b + 15}" text-anchor="middle" font-size="10" fill="${axisColor}" font-family="Inter">${x}</text>`;
+  });
+  // Ejes
+  svg.innerHTML += `<line x1="${M.l}" y1="${H - M.b}" x2="${W - M.r}" y2="${H - M.b}" stroke="${axisColor}" stroke-width="1.5"/>`;
+  svg.innerHTML += `<line x1="${M.l}" y1="${M.t}" x2="${M.l}" y2="${H - M.b}" stroke="${axisColor}" stroke-width="1.5"/>`;
+  // Labels
+  svg.innerHTML += `<text x="${M.l + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#1a1a1a" font-family="Inter" font-weight="600">Cantidad de referencia</text>`;
+  svg.innerHTML += `<text x="12" y="${M.t + plotH / 2}" text-anchor="middle" font-size="12" fill="#1a1a1a" font-family="Inter" font-weight="600" transform="rotate(-90, 12, ${M.t + plotH / 2})">JND (diferencia mínima)</text>`;
+
+  // Nube de puntos (grupo)
+  allPoints.forEach(p => {
+    if (p.isMine) return;
+    svg.innerHTML += `<circle cx="${xScale(p.ref)}" cy="${yScale(p.jnd)}" r="4" fill="#E5E5E0" stroke="#666" stroke-width="1"/>`;
+  });
+
+  // Ajuste de la recta grupal (promedio por referencia, luego regresión)
+  const byRef = {};
+  allPoints.forEach(p => {
+    if (!byRef[p.ref]) byRef[p.ref] = [];
+    byRef[p.ref].push(p.jnd);
+  });
+  const meansXY = Object.keys(byRef).map(ref => ({
+    x: +ref,
+    y: byRef[ref].reduce((a, b) => a + b, 0) / byRef[ref].length
+  }));
+  const line = fitLine(meansXY);
+  if (meansXY.length >= 2) {
+    const x1 = 0, x2 = maxRef;
+    const y1 = Math.max(0, line.intercept + line.slope * x1);
+    const y2 = Math.max(0, line.intercept + line.slope * x2);
+    svg.innerHTML += `<line x1="${xScale(x1)}" y1="${yScale(y1)}" x2="${xScale(x2)}" y2="${yScale(y2)}" stroke="#0D7E87" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  }
+
+  // Puntos del estudiante (encima)
+  myPoints.forEach(p => {
+    svg.innerHTML += `<circle cx="${xScale(p.ref)}" cy="${yScale(p.jnd)}" r="7" fill="#F55F74" stroke="white" stroke-width="2"/>`;
+  });
+
+  // Stats
+  document.getElementById('stat-k').textContent = line.slope > 0 ? line.slope.toFixed(2) : '—';
+
+  if (myId) {
+    const myTrials = state.allTrials.filter(t => t.student_id === myId);
+    const myCorrect = myTrials.filter(t => t.correcta).length;
+    const pct = myTrials.length > 0 ? Math.round((myCorrect / myTrials.length) * 100) : 0;
+    document.getElementById('stat-correct').textContent = pct + '%';
+  } else {
+    // Modo docente: mostrar N total en vez de "tu %"
+    document.querySelector('#stat-correct').parentElement.style.display = 'none';
+  }
+}
+
+// ============ UI ============
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function checkLoginEnabled() {
+  const n = document.getElementById('in-nombre').value.trim();
+  const i = document.getElementById('in-inicial').value.trim();
+  document.getElementById('btn-login').disabled = !(n.length >= 2 && i.length === 1);
+}
+
+// ============ INIT ============
+window.addEventListener('DOMContentLoaded', () => {
+  const ok = initSupabase();
+    if (!ok || !SUPABASE_KEY.startsWith('eyJ')) {  document.getElementById('login-error').innerHTML =
+      '<div class="error">⚠ Falta configurar la anon key de Supabase en el código.</div>';
+    return;
+  }
+
+  // Modo docente: ?docente=1 salta directo al gráfico grupal
+  const params = new URLSearchParams(location.search);
+  if (params.get('docente') === '1') {
+    state.student = null;
+    goToResults();
+    return;
+  }
+
+  document.getElementById('in-nombre').addEventListener('input', checkLoginEnabled);
+  document.getElementById('in-inicial').addEventListener('input', checkLoginEnabled);
+  document.getElementById('in-inicial').addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase();
+  });
+
+  document.getElementById('btn-login').addEventListener('click', () => {
+    const nombre = document.getElementById('in-nombre').value.trim();
+    const inicial = document.getElementById('in-inicial').value.trim().toUpperCase();
+    state.student = {
+      id: studentId(nombre, inicial),
+      display: nombre + ' ' + inicial + '.'
+    };
+    state.practiceTrials = buildPractice();
+    showScreen('screen-instr');
+  });
+
+  document.getElementById('btn-instr').addEventListener('click', async () => {
+    state.isPractice = true;
+    state.currentTrial = 0;
+    showScreen('screen-exp');
+    updateProgress();
+    await presentTrial(state.practiceTrials[0]);
+  });
+
+  document.getElementById('btn-a').addEventListener('click', () => onResponse('izq'));
+  document.getElementById('btn-b').addEventListener('click', () => onResponse('der'));
+
+  document.getElementById('btn-verya').addEventListener('click', goToResults);
+
+  // Poll waiting count
+  setInterval(() => {
+    if (document.getElementById('screen-waiting').classList.contains('active')) {
+      refreshWaitingCount();
+    }
+  }, 3000);
+});
+</script>
+</body>
+</html>
